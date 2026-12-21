@@ -1,0 +1,23 @@
+﻿# secrets and local config
+.env
+.env.*
+!.env.example
+
+# local data
+data/
+*.db
+*.sqlite
+
+# eval raw output
+evals/results/raw/
+
+# build output
+target/
+build/
+.gradle/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
