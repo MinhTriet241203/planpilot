@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PlanPilot Plan",
+  "description": "A project plan drafted from hearing notes or meeting minutes. Model output only; derived values (critical path, totals) are computed by code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "title",
+    "summary",
+    "tasks",
+    "risks",
+    "open_questions"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/task" }
+    },
+    "risks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/risk" }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/openQuestion" }
+    }
+  },
+  "$defs": {
+    "taskId": { "type": "string", "pattern": "^T-[0-9]{2,3}$" },
+    "riskId": { "type": "string", "pattern": "^R-[0-9]{2,3}$" },
+    "questionId": { "type": "string", "pattern": "^Q-[0-9]{2,3}$" },
+    "confidence": { "enum": ["high", "medium", "low"] },
+    "level": { "enum": ["low", "medium", "high"] },
+    "excerpt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "Short passage copied verbatim from the notes that supports this item."
+    },
+    "estimate": {
+      "type": ["object", "null"],
+      "description": "Person-days. Null when the notes give too little to estimate; raise an open question instead of guessing. Code checks min <= likely <= max.",
+      "additionalProperties": false,
+      "required": ["min_days", "likely_days", "max_days", "basis"],
+      "properties": {
+        "min_days": { "type": "number", "minimum": 0 },
+        "likely_days": { "type": "number", "minimum": 0 },
+        "max_days": { "type": "number", "minimum": 0 },
+        "basis": {
+          "enum": ["stated_in_notes", "inferred"],
+          "description": "stated_in_notes: a figure appears in the notes. inferred: derived by the model from scope."
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "description",
+        "estimate",
+        "depends_on",
+        "source_excerpt",
+        "confidence"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/taskId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "estimate": { "$ref": "#/$defs/estimate" },
+        "depends_on": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taskId" }
+        },
+        "source_excerpt": { "$ref": "#/$defs/excerpt" },
+        "confidence": { "$ref": "#/$defs/confidence" }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "description",
+        "likelihood",
+        "impact",
+        "mitigation",
+        "related_task_ids",
+        "source_excerpt",
+        "confidence"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/riskId" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "likelihood": { "$ref": "#/$defs/level" },
+        "impact": { "$ref": "#/$defs/level" },
+        "mitigation": { "type": ["string", "null"], "maxLength": 400 },
+        "related_task_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taskId" }
+        },
+        "source_excerpt": { "$ref": "#/$defs/excerpt" },
+        "confidence": { "$ref": "#/$defs/confidence" }
+      }
+    },
+    "openQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "question",
+        "why_it_matters",
+        "related_task_ids",
+        "source_excerpt"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/questionId" },
+        "question": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "why_it_matters": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "related_task_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taskId" }
+        },
+        "source_excerpt": {
+          "oneOf": [{ "$ref": "#/$defs/excerpt" }, { "type": "null" }],
+          "description": "Null when the question comes from something the notes never mention."
+        }
+      }
+    }
+  }
+}
